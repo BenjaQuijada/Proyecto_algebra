@@ -1,0 +1,170 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\graphicspath{{../figures/}{figures/}}  % funciona desde report/ o con figures/ junto al .tex
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!50!black]{hyperref}
+
+% Listas más compactas (sin depender de enumitem)
+\let\olditemize\itemize
+\renewcommand{\itemize}{\olditemize\setlength{\itemsep}{2pt}\setlength{\topsep}{4pt}}
+\setlength{\parskip}{4pt}
+\setlength{\emergencystretch}{3em}
+\setlength{\parindent}{0pt}
+
+\DeclareMathOperator{\Span}{Span}
+\DeclareMathOperator{\Diag}{Diag}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\norm}[1]{\lVert #1 \rVert}
+\newcommand{\ip}[2]{\langle #1, #2 \rangle}
+\newcommand{\term}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{center}
+  {\small\scshape Pontificia Universidad Católica de Chile \textperiodcentered{} Álgebra Lineal Avanzada y Modelamiento (IMT2230)}\\[6pt]
+  {\Large\bfseries Análisis Semántico Latente (LSA) mediante SVD\\[2pt] sobre reseñas de videojuegos en Steam}\\[8pt]
+  Benjamín Quijada \quad\textperiodcentered\quad Noviembre 2026\\[2pt]
+  Repositorio: \url{https://github.com/BenjaQuijada/Proyecto_algebra}
+\end{center}
+
+\section{Elección y descripción del corpus}
+
+Se construyó un corpus de $n = 240$ reseñas públicas de usuarios de Steam en inglés combinando dos repositorios abiertos en GitHub: \term{mrafifrbbn/steam-reviews} (para \emph{GTA V}, \emph{Dead by Daylight} y \emph{Rocket League}) y \term{mulhod/steam\_reviews} (para \emph{Counter-Strike}). Para asegurar suficiente contenido léxico y evitar duplicados por ediciones, se filtraron reseñas de entre 280 y 3000 caracteres con al menos 180 letras alfabéticas y deduplicación por prefijo, seleccionando 60 reseñas por título. Todo el proceso es reproducible ejecutando \term{download\_data.py} o cargando directamente \term{data/steam\_reviews.csv}.
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{llrrrr}
+    \toprule
+    Videojuego & Género & Docs. & \shortstack[r]{Caracteres\\(prom.)} & \shortstack[r]{Palabras\\(prom.)} & \shortstack[r]{Horas jugadas\\(mediana)} \\
+    \midrule
+    \emph{Grand Theft Auto V} & Action / Open World & 60 & 698.9 & 133.4 & 201.5 \\
+    \emph{Dead by Daylight}   & Survival Horror     & 60 & 761.2 & 140.7 & 104.5 \\
+    \emph{Rocket League}      & Sports / Arcade     & 60 & 572.6 & 107.7 & 333.0 \\
+    \emph{Counter-Strike}     & Tactical FPS        & 60 & 675.0 & 119.8 & 172.0 \\
+    \bottomrule
+  \end{tabular}
+  \caption{Composición del corpus.}
+\end{table}
+
+\section{Hipótesis inicial}
+
+\begin{quote}
+  \itshape
+  Dado que los cuatro títulos pertenecen a géneros claramente diferenciados, esperamos que la matriz término-documento exhiba una estructura latente dominada por cuatro grupos temáticos asociados a cada juego: vocabulario de modo en línea, dinero e historia en GTA V (gta, online, rockstar, story, money), léxico asimétrico de persecución y terror en Dead by Daylight (killer, survivor, perks, repair), términos de autos y deporte en Rocket League (cars, rocket, football, fly) y terminología clásica de disparos en Counter-Strike (counter, strike, shooter, fps, aim). Asimismo, anticipamos que la primera componente singular capturará un eje transversal común a las reseñas de Steam (play, fun, game, hours), mientras que las componentes siguientes separarán los géneros, pudiendo aparecer cercanía entre títulos multijugador cuando se discuten trampas, baneos o plantillas de evaluación.
+\end{quote}
+
+\section{Preprocesamiento y construcción de la matriz textual}
+
+Tras decodificar entidades HTML y normalizar espacios, se aplicó conversión a minúsculas, tokenización alfabética de palabras de al menos 3 letras (\verb|\b[a-zA-Z]{3,}\b|), eliminación de \emph{stopwords} en inglés y filtrado por frecuencia documental (\term{min\_df=3}, \term{max\_df=0.80}) para descartar erratas aisladas y términos demasiado ubicuos. Se utilizó ponderación TF-IDF con frecuencia sublineal ($1 + \log \mathrm{tf}$), para que repetir muchas veces una palabra no domine su peso, y luego cada documento se dividió por su norma euclídea (\term{norm=\textquotesingle l2\textquotesingle}). Así todas las columnas de $A$ son vectores unitarios y las reseñas largas no pesan más que las cortas.
+
+El vocabulario final tiene $m = 850$ términos. Transponiendo la matriz entregada por \term{TfidfVectorizer} se obtiene la matriz término-documento $A \in \R^{850 \times 240}$ (filas: términos; columnas: documentos), con 3.53\% de entradas no nulas y todas sus entradas no negativas. Como cada columna tiene norma 1, por la definición de la norma de Frobenius $\norm{A}_F^2 = \sum_d \norm{A_{:,d}}^2 = n = 240$.
+
+\section{Cálculo de la SVD y análisis de valores singulares}
+
+Por el Corolario 2 de la clase 15,
+\[
+  A = \begin{pmatrix} u_1 & \cdots & u_{850} \end{pmatrix} \Diag_{850,240}(\sigma_1, \dots, \sigma_{240}) \begin{pmatrix} v_1 & \cdots & v_{240} \end{pmatrix}^T,
+\]
+con $\{u_i\}$ base ortonormal de $\R^{850}$, $\{v_i\}$ base ortonormal de $\R^{240}$ y $\sigma_1 \ge \dots \ge \sigma_{240} \ge 0$. Como las últimas 610 filas de $\Diag_{850,240}$ son nulas, los vectores $u_{241}, \dots, u_{850}$ no aportan al producto y basta la versión reducida $A = U \Sigma V^T$, con $U \in \R^{850 \times 240}$, $\Sigma = \Diag(\sigma_1, \dots, \sigma_{240})$ y $V \in \R^{240 \times 240}$. Es la que entrega \term{np.linalg.svd(A, full\_matrices=False)}. Verificamos numéricamente que $\norm{A - U \Sigma V^T}_F \approx 6 \times 10^{-14}$, que $U^T U = V^T V = I$ y que el rango de $A$ es 240 (todos los $\sigma_i$ son no nulos; $\sigma_{240} = 0.31$).
+
+Por la clase 13 (Teorema 1) y la clase 15 (Corolario 3), la mejor aproximación de $A$ de rango no más que $k$ en la norma de Frobenius es $A_k = U \Diag(\sigma_1, \dots, \sigma_k, 0, \dots, 0) V^T$. Como la norma de Frobenius no depende del par de bases ortonormales (clase 14, Teorema 7),
+\[
+  \norm{A}_F^2 = \sum_{i=1}^{240} \sigma_i^2, \qquad
+  \norm{A - A_k}_F^2 = \sum_{i=k+1}^{240} \sigma_i^2,
+\]
+lo que también verificamos numéricamente. Medimos entonces la fracción de $\norm{A}_F^2$ conservada por $A_k$:
+\[
+  R(k) = 1 - \frac{\norm{A - A_k}_F^2}{\norm{A}_F^2} = \frac{\sigma_1^2 + \dots + \sigma_k^2}{\sigma_1^2 + \dots + \sigma_{240}^2}.
+\]
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{singular_values.png}
+  \caption{Decaimiento de los primeros 40 valores singulares (izquierda) y fracción $R(k)$ de $\norm{A}_F^2$ conservada por la mejor aproximación de rango $k$ (derecha).}
+\end{figure}
+
+Los primeros valores singulares son $\sigma_1 = 3.756$, $\sigma_2 = 2.094$, $\sigma_3 = 1.931$, $\sigma_4 = 1.783$ y $\sigma_5 = 1.642$. El salto más grande está entre $\sigma_1$ y $\sigma_2$ (dirección común del vocabulario). Luego las diferencias son de $\approx 0.14$--$0.16$ hasta $\sigma_4$, y desde $\sigma_5$ la curva se aplana (diferencias de 0.06 y luego $\approx 0.02$--$0.03$). El codo no es abrupto, pero indica que las primeras 4 componentes se separan de una cola plana, algo coherente con 4 juegos (1 dirección común + 3 direcciones de contraste). Con $k = 4$ se conserva solo $R(4) = 10.58\%$ de $\norm{A}_F^2$, algo esperable en matrices TF-IDF dispersas de rango alto. Por eso se usó $k = 4$ para interpretar temas y $k = 20$ ($R(20) = 25.19\%$) como criterio práctico para medir similitudes sin arrastrar la cola de valores singulares pequeños.
+
+\section{Representación 2D de documentos y términos}
+
+Si $q_a, q_b$ es una base ortonormal de un plano, la proyección ortogonal de $f$ sobre él es $\ip{f}{q_a} q_a + \ip{f}{q_b} q_b$, con coordenadas $(\ip{f}{q_a}, \ip{f}{q_b})$ (clase 12). Como $U^T A = \Sigma V^T$ y $A V = U \Sigma$:
+\begin{itemize}
+  \item cada \textbf{documento} $A_{:,d}$ proyectado sobre $\Span(u_a, u_b)$ tiene coordenadas $(u_a^T A_{:,d},\, u_b^T A_{:,d}) = (\sigma_a V_{d,a},\, \sigma_b V_{d,b})$;
+  \item cada \textbf{término} $A_{t,:}$ proyectado sobre $\Span(v_a, v_b)$ tiene coordenadas $(A_{t,:} v_a,\, A_{t,:} v_b) = {}$ $(\sigma_a U_{t,a},\, \sigma_b U_{t,b})$.
+\end{itemize}
+En el código se calculan como productos internos y se comprueba la igualdad.
+
+\textbf{La primera componente.} En la demostración del teorema de diagonalización (clases 15 y 16), $(u_1, v_1)$ es el par de vectores unitarios que maximiza $u^T A v$. Como $A \ge 0$, para todo par unitario
+\[
+  u^T A v = \sum_{t,d} u_t A_{td} v_d \le \sum_{t,d} |u_t|\, A_{td}\, |v_d| = |u|^T A\, |v|,
+\]
+donde $|u|$ y $|v|$ (valor absoluto por coordenada) también son unitarios. Luego el máximo se alcanza con vectores no negativos: $u_1$ y $v_1$ pueden elegirse con entradas $\ge 0$, y entonces todos los documentos quedan del mismo lado en la dirección $u_1$. (\term{numpy} los entrega con todas sus entradas $\le 0$, que es la misma elección con el signo cambiado; lo verificamos.) Además, por el Corolario 3 con $r = 1$, $\Span(u_1)$ es la recta que mejor aproxima a todos los documentos: la dirección del vocabulario común, que no distingue entre juegos. Por eso comparamos los planos $(1,2)$ y $(2,3)$.
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=\textwidth]{docs_2d.png}
+  \caption{Proyección de los 240 documentos sobre $\Span(u_1, u_2)$ (izquierda) y $\Span(u_2, u_3)$ (derecha).}
+\end{figure}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.78\textwidth]{terms_2d.png}
+  \caption{Proyección de los términos sobre $\Span(v_2, v_3)$, destacando los 28 términos con mayor norma en el plano.}
+\end{figure}
+
+En la Figura 2, $\Span(u_1, u_2)$ ubica todas las reseñas en el semiplano $u_1 < 0$, como se espera del argumento anterior. Al proyectar sobre $\Span(u_2, u_3)$ y $\Span(v_2, v_3)$ (Figura 3), los géneros se separan claramente. La Tabla~\ref{tab:promedios} resume el promedio de las coordenadas de los documentos de cada juego (por linealidad, son las coordenadas de la proyección del documento promedio de cada juego):
+\begin{itemize}
+  \item \emph{Dead by Daylight} se proyecta hacia $u_2 > 0,\ u_3 < 0$ (\term{killer, killers, survivors, survivor, perks});
+  \item \emph{Counter-Strike} hacia $u_2 < 0,\ u_3 < 0$ (\term{counter, strike, shooter, fps, steam});
+  \item \emph{GTA V} hacia $u_3 > 0$ (\term{gta, online, rockstar, money, story});
+  \item \emph{Rocket League} queda cerca del origen en este plano y se superpone en parte con los demás; se diferencia en $u_4$, donde es el único juego con promedio positivo.
+\end{itemize}
+La separación es clara en promedio, pero no perfecta. Como los signos de los vectores singulares son arbitrarios, lo que importa es la posición relativa de los grupos.
+
+\begin{table}[h]
+  \centering
+  \small
+  \begin{tabular}{lrrr}
+    \toprule
+    Juego & $u_2$ & $u_3$ & $u_4$ \\
+    \midrule
+    \emph{GTA V}            & $-0.002$ & $\mathbf{0.156}$ & $-0.076$ \\
+    \emph{Dead by Daylight} & $\mathbf{0.123}$ & $-0.106$ & $-0.058$ \\
+    \emph{Rocket League}    & $0.047$ & $0.018$ & $\mathbf{0.136}$ \\
+    \emph{Counter-Strike}   & $\mathbf{-0.174}$ & $-0.055$ & $-0.010$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Promedio, por juego, de las coordenadas de los documentos en $u_2, u_3, u_4$.}
+  \label{tab:promedios}
+\end{table}
+
+\section{Exploración semántica en dimensión reducida}
+
+Usamos las primeras $k = 20$ componentes. Cada término se representa por las coordenadas de su proyección sobre $\Span(v_1, \dots, v_{20})$ (filas de $U_k \Sigma_k$) y cada documento por las de su proyección sobre $\Span(u_1, \dots, u_{20})$ (filas de $V_k \Sigma_k$). Como las bases son ortonormales, productos internos y normas se calculan directamente con estas coordenadas (clase 13). La cercanía se mide con el coseno del ángulo, que sale de la definición del producto punto $\ip{x}{y} = \norm{x}\,\norm{y} \cos\varphi$ (clase 2):
+\[
+  \cos\varphi = \frac{\ip{x}{y}}{\norm{x}\,\norm{y}}.
+\]
+\begin{itemize}
+  \item \textbf{Significado temático de las componentes.} La componente 2 ($\sigma_2 = 2.094$) contrapone \emph{Dead by Daylight} (\term{killers, killer, survivors, survivor, dlc}) frente a \emph{Counter-Strike} (\term{counter, strike, shooter, fps, steam}). La componente 3 ($\sigma_3 = 1.931$) separa a \emph{GTA V} (\term{gta, online, rockstar, money, buy, story}), y la componente 4 ($\sigma_4 = 1.783$) aísla a \emph{Rocket League} (\term{cars, rocket, hours, league, football}).
+  \item \textbf{Términos cercanos.} Para \term{survivor} los vecinos son \term{killer} (0.95), \term{survivors} (0.88), \term{unbalanced} (0.87), \term{pallets} (0.85) y \term{repair} (0.84), que son mecánicas propias de \emph{Dead by Daylight}. Para \term{rockstar} aparecen \term{modder} (0.86), \term{ban} (0.85), \term{support} (0.83), \term{hacker} (0.75), \term{card} (0.74) y \term{shark} (0.73), que reflejan el debate sobre \emph{GTA Online}. Para \term{cars} aparecen \term{football} (0.81), \term{fly} (0.80) y \term{flying} (0.76) (\emph{Rocket League}), y para \term{shooter} surgen \term{search} (0.91), \term{person} (0.87), \term{simplistic} (0.86) y \term{modern} (0.82) (\emph{Counter-Strike}).
+  \item \textbf{Documentos cercanos.} Dentro de \emph{Rocket League}, el par más similar (documentos \term{rocket\_league\_09} y \term{rocket\_league\_19}, con coseno 0.982) corresponde a reseñas con formato de plantilla (\emph{Graphics, Price/quality, Requirements}). Entre juegos distintos, el par más cercano (\term{gta\_v\_51} y \term{counter\_strike\_28}, coseno 0.853) conecta ambos títulos porque los dos usuarios denuncian haber sufrido un baneo injusto (\term{banned, reason, account, hacks}).
+\end{itemize}
+
+\section{Discusión, limitaciones y conclusiones}
+
+\textbf{Contraste con la hipótesis.} La hipótesis inicial se cumple en gran medida: sin usar etiquetas, la SVD recupera la estructura de los cuatro juegos. La sucesión de valores singulares se aplana después de las primeras 4 componentes, y las componentes 2, 3 y 4 separan documentos y términos por juego (cada juego tiene un promedio distinto en $u_2, u_3, u_4$), aunque con superposición, sobre todo en \emph{Rocket League} y en reseñas genéricas. La primera componente actúa efectivamente como dirección común del lenguaje de reseñas, consistente con que $A$ tenga entradas no negativas. Como hallazgo inesperado, en \emph{GTA V} tiene gran peso la controversia por baneos, \emph{modders} y \emph{Shark Cards} en \emph{GTA Online}, lo que explica la conexión entre una reseña de \emph{GTA V} y otra de \emph{Counter-Strike} sobre baneos de VAC.
+
+\textbf{Límites del método y del corpus.} El modelo de bolsa de palabras con TF-IDF ignora el orden de las palabras, las negaciones y el sarcasmo propio de Steam. Además, la SVD solo encuentra subespacios que aproximan linealmente las columnas de $A$, por lo que no resuelve la polisemia cuando términos como \term{hacker} o \term{mod} se comparten entre juegos en línea distintos. Finalmente, el corpus se acota a 240 reseñas en inglés y es sensible a reseñas tipo plantilla, por lo que LSA debe usarse como guía exploratoria junto con la lectura directa del texto.
+
+\end{document}

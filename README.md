@@ -14,11 +14,11 @@ Este repositorio contiene el código, los datos reproducibles y las visualizacio
 ├── data/
 │   └── steam_reviews.csv          # Corpus de 240 reseñas (60 por juego)
 ├── figures/
-│   ├── singular_values.png        # Espectro de valores singulares y energía acumulada
+│   ├── singular_values.png        # Valores singulares y fracción de ||A||_F² conservada por A_k
 │   ├── docs_2d.png                # Proyección 2D de documentos en Span(u1, u2) y Span(u2, u3)
 │   └── terms_2d.png               # Proyección 2D de términos en Span(v2, v3)
 ├── report/
-│   └── informe.html               # Versión HTML del informe académico
+│   └── informe.tex                # Fuente LaTeX del informe (genera el PDF)
 ├── download_data.py               # Script reproducible de descarga desde GitHub
 ├── lsa_steam_reviews.ipynb        # Notebook principal con los 9 pasos del análisis
 ├── Informe_Proyecto_LSA_Benjamin_Quijada.pdf  # Informe final en PDF
@@ -66,3 +66,11 @@ Se seleccionaron **60 reseñas sustanciales en inglés** (entre 280 y 3000 carac
    ```bash
    jupyter nbconvert --to notebook --execute --inplace lsa_steam_reviews.ipynb
    ```
+
+4. **(Opcional) Recompilar el informe** desde `report/` (las figuras se leen desde `../figures/`):
+   ```bash
+   cd report
+   pdflatex informe.tex && pdflatex informe.tex
+   mv informe.pdf ../Informe_Proyecto_LSA_Benjamin_Quijada.pdf
+   ```
+   *(También puede compilarse en Overleaf subiendo `informe.tex` junto con la carpeta `figures/`.)*
