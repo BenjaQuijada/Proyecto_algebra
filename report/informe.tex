@@ -33,13 +33,13 @@
 \begin{center}
   {\small\scshape Pontificia Universidad Católica de Chile \textperiodcentered{} Álgebra Lineal Avanzada y Modelamiento (IMT2230)}\\[6pt]
   {\Large\bfseries Análisis Semántico Latente (LSA) mediante SVD\\[2pt] sobre reseñas de videojuegos en Steam}\\[8pt]
-  Benjamín Quijada \quad\textperiodcentered\quad Noviembre 2026\\[2pt]
+  Benjamín Quijada \quad\textperiodcentered\quad Ignacio Osorio \quad\textperiodcentered\quad Noviembre 2026\\[2pt]
   Repositorio: \url{https://github.com/BenjaQuijada/Proyecto_algebra}
 \end{center}
 
 \section{Elección y descripción del corpus}
 
-Se construyó un corpus de $n = 240$ reseñas públicas de usuarios de Steam en inglés combinando dos repositorios abiertos en GitHub: \term{mrafifrbbn/steam-reviews} (para \emph{GTA V}, \emph{Dead by Daylight} y \emph{Rocket League}) y \term{mulhod/steam\_reviews} (para \emph{Counter-Strike}). Para asegurar suficiente contenido léxico y evitar duplicados por ediciones, se filtraron reseñas de entre 280 y 3000 caracteres con al menos 180 letras alfabéticas y deduplicación por prefijo, seleccionando 60 reseñas por título. Todo el proceso es reproducible ejecutando \term{download\_data.py} o cargando directamente \term{data/steam\_reviews.csv}.
+Se construyó un corpus de $n = 240$ reseñas públicas de usuarios de Steam en inglés combinando dos repositorios abiertos en GitHub: \term{mrafifrbbn/steam-reviews}\footnote{\url{https://github.com/mrafifrbbn/steam-reviews}} (para \emph{GTA V}, \emph{Dead by Daylight} y \emph{Rocket League}) y \term{mulhod/steam\_reviews}\footnote{\url{https://github.com/mulhod/steam_reviews}} (para \emph{Counter-Strike}). Para asegurar suficiente contenido léxico y evitar duplicados por ediciones, se filtraron reseñas de entre 280 y 3000 caracteres con al menos 180 letras alfabéticas y deduplicación por prefijo, seleccionando 60 reseñas por título. Todo el proceso es reproducible ejecutando \term{download\_data.py} o cargando directamente \term{data/steam\_reviews.csv}.
 
 \begin{table}[h]
   \centering
@@ -94,7 +94,7 @@ lo que también verificamos numéricamente. Medimos entonces la fracción de $\n
   \caption{Decaimiento de los primeros 40 valores singulares (izquierda) y fracción $R(k)$ de $\norm{A}_F^2$ conservada por la mejor aproximación de rango $k$ (derecha).}
 \end{figure}
 
-Los primeros valores singulares son $\sigma_1 = 3.756$, $\sigma_2 = 2.094$, $\sigma_3 = 1.931$, $\sigma_4 = 1.783$ y $\sigma_5 = 1.642$. El salto más grande está entre $\sigma_1$ y $\sigma_2$ (dirección común del vocabulario). Luego las diferencias son de $\approx 0.14$--$0.16$ hasta $\sigma_4$, y desde $\sigma_5$ la curva se aplana (diferencias de 0.06 y luego $\approx 0.02$--$0.03$). El codo no es abrupto, pero indica que las primeras 4 componentes se separan de una cola plana, algo coherente con 4 juegos (1 dirección común + 3 direcciones de contraste). Con $k = 4$ se conserva solo $R(4) = 10.58\%$ de $\norm{A}_F^2$, algo esperable en matrices TF-IDF dispersas de rango alto. Por eso se usó $k = 4$ para interpretar temas y $k = 20$ ($R(20) = 25.19\%$) como criterio práctico para medir similitudes sin arrastrar la cola de valores singulares pequeños.
+Los primeros valores singulares son $\sigma_1 = 3.756$, $\sigma_2 = 2.094$, $\sigma_3 = 1.931$, $\sigma_4 = 1.783$ y $\sigma_5 = 1.642$. El salto más grande está entre $\sigma_1$ y $\sigma_2$ (dirección común del vocabulario). Luego, de $\sigma_2$ a $\sigma_5$ las diferencias son de $\approx 0.14$--$0.16$ (0.163, 0.148 y 0.141), y desde $\sigma_5$ la curva se aplana (diferencias de 0.063 y luego $\approx 0.015$--$0.03$). El codo no es abrupto y, mirando solo la curva, separa las primeras 5 componentes de una cola plana. Elegimos $k = 4$ porque es coherente con 4 juegos (1 dirección común + 3 direcciones de contraste) y porque la componente 5 ya no separa juegos: sus promedios por juego son a lo más 0.026 en valor absoluto (Tabla~\ref{tab:promedios}), y sus términos extremos contraponen elogios generales (\term{great, graphics, best}) con quejas por baneos (\term{banned, reason, money}), un eje transversal a los cuatro títulos. Con $k = 4$ se conserva solo $R(4) = 10.58\%$ de $\norm{A}_F^2$, algo esperable en matrices TF-IDF dispersas de rango alto. Por eso se usó $k = 4$ para interpretar temas y $k = 20$ ($R(20) = 25.19\%$) como criterio práctico para medir similitudes sin arrastrar la cola de valores singulares pequeños.
 
 \section{Representación 2D de documentos y términos}
 
@@ -135,17 +135,17 @@ La separación es clara en promedio, pero no perfecta. Como los signos de los ve
 \begin{table}[h]
   \centering
   \small
-  \begin{tabular}{lrrr}
+  \begin{tabular}{lrrrr}
     \toprule
-    Juego & $u_2$ & $u_3$ & $u_4$ \\
+    Juego & $u_2$ & $u_3$ & $u_4$ & $u_5$ \\
     \midrule
-    \emph{GTA V}            & $-0.002$ & $\mathbf{0.156}$ & $-0.076$ \\
-    \emph{Dead by Daylight} & $\mathbf{0.123}$ & $-0.106$ & $-0.058$ \\
-    \emph{Rocket League}    & $0.047$ & $0.018$ & $\mathbf{0.136}$ \\
-    \emph{Counter-Strike}   & $\mathbf{-0.174}$ & $-0.055$ & $-0.010$ \\
+    \emph{GTA V}            & $-0.002$ & $\mathbf{0.156}$ & $-0.076$ & $-0.023$ \\
+    \emph{Dead by Daylight} & $\mathbf{0.123}$ & $-0.106$ & $-0.058$ & $-0.021$ \\
+    \emph{Rocket League}    & $0.047$ & $0.018$ & $\mathbf{0.136}$ & $0.026$ \\
+    \emph{Counter-Strike}   & $\mathbf{-0.174}$ & $-0.055$ & $-0.010$ & $0.004$ \\
     \bottomrule
   \end{tabular}
-  \caption{Promedio, por juego, de las coordenadas de los documentos en $u_2, u_3, u_4$.}
+  \caption{Promedio, por juego, de las coordenadas de los documentos en $u_2, u_3, u_4, u_5$.}
   \label{tab:promedios}
 \end{table}
 
@@ -163,7 +163,7 @@ Usamos las primeras $k = 20$ componentes. Cada término se representa por las co
 
 \section{Discusión, limitaciones y conclusiones}
 
-\textbf{Contraste con la hipótesis.} La hipótesis inicial se cumple en gran medida: sin usar etiquetas, la SVD recupera la estructura de los cuatro juegos. La sucesión de valores singulares se aplana después de las primeras 4 componentes, y las componentes 2, 3 y 4 separan documentos y términos por juego (cada juego tiene un promedio distinto en $u_2, u_3, u_4$), aunque con superposición, sobre todo en \emph{Rocket League} y en reseñas genéricas. La primera componente actúa efectivamente como dirección común del lenguaje de reseñas, consistente con que $A$ tenga entradas no negativas. Como hallazgo inesperado, en \emph{GTA V} tiene gran peso la controversia por baneos, \emph{modders} y \emph{Shark Cards} en \emph{GTA Online}, lo que explica la conexión entre una reseña de \emph{GTA V} y otra de \emph{Counter-Strike} sobre baneos de VAC.
+\textbf{Contraste con la hipótesis.} La hipótesis inicial se cumple en gran medida: sin usar etiquetas, la SVD recupera la estructura de los cuatro juegos. Las componentes 2, 3 y 4 separan documentos y términos por juego (cada juego tiene un promedio distinto en $u_2, u_3, u_4$), aunque con superposición, sobre todo en \emph{Rocket League} y en reseñas genéricas, y desde la componente 5 ya no se distinguen juegos. La primera componente actúa efectivamente como dirección común del lenguaje de reseñas, consistente con que $A$ tenga entradas no negativas. También se confirma la cercanía anticipada entre títulos multijugador: el par de documentos más cercano entre juegos distintos une una reseña de \emph{GTA~V} y otra de \emph{Counter-Strike} sobre baneos, y las plantillas de evaluación producen similitudes muy altas. Lo inesperado fue la magnitud de ese tema: en \emph{GTA V} pesa tanto la controversia por baneos, \emph{modders} y \emph{Shark Cards} en \emph{GTA Online} que los vecinos de \term{rockstar} son \term{modder}, \term{ban} y \term{support}, no términos del juego en sí, y una componente completa ($u_5$) contrapone elogios con quejas por baneos de forma transversal a los cuatro juegos.
 
 \textbf{Límites del método y del corpus.} El modelo de bolsa de palabras con TF-IDF ignora el orden de las palabras, las negaciones y el sarcasmo propio de Steam. Además, la SVD solo encuentra subespacios que aproximan linealmente las columnas de $A$, por lo que no resuelve la polisemia cuando términos como \term{hacker} o \term{mod} se comparten entre juegos en línea distintos. Finalmente, el corpus se acota a 240 reseñas en inglés y es sensible a reseñas tipo plantilla, por lo que LSA debe usarse como guía exploratoria junto con la lectura directa del texto.
 

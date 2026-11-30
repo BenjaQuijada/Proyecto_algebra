@@ -1,7 +1,7 @@
 # Análisis Semántico Latente (LSA) sobre Reseñas de Videojuegos en Steam
 
 **Curso:** Álgebra Lineal Avanzada y Modelamiento (IMT2230) — Pontificia Universidad Católica de Chile  
-**Autor:** Benjamín Quijada  
+**Autores:** Benjamín Quijada, Ignacio Osorio  
 
 Este repositorio contiene el código, los datos reproducibles y las visualizaciones para aplicar **Análisis Semántico Latente (LSA)** mediante **Descomposición en Valores Singulares (SVD)** sobre una matriz término-documento construida a partir de 240 reseñas públicas de videojuegos en Steam.
 
@@ -21,7 +21,7 @@ Este repositorio contiene el código, los datos reproducibles y las visualizacio
 │   └── informe.tex                # Fuente LaTeX del informe (genera el PDF)
 ├── download_data.py               # Script reproducible de descarga desde GitHub
 ├── lsa_steam_reviews.ipynb        # Notebook principal con los 9 pasos del análisis
-├── Informe_Proyecto_LSA_Benjamin_Quijada.pdf  # Informe final en PDF
+├── Informe_Proyecto_LSA_Quijada_Osorio.pdf   # Informe final en PDF
 ├── requirements.txt               # Dependencias de Python
 └── README.md
 ```
@@ -71,6 +71,6 @@ Se seleccionaron **60 reseñas sustanciales en inglés** (entre 280 y 3000 carac
    ```bash
    cd report
    pdflatex informe.tex && pdflatex informe.tex
-   mv informe.pdf ../Informe_Proyecto_LSA_Benjamin_Quijada.pdf
+   mv informe.pdf ../Informe_Proyecto_LSA_Quijada_Osorio.pdf
    ```
    *(También puede compilarse en Overleaf subiendo `informe.tex` junto con la carpeta `figures/`.)*
